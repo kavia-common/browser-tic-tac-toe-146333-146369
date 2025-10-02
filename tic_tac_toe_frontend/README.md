@@ -1,47 +1,68 @@
-# Astro Starter Kit: Minimal
+# Ocean Tic Tac Toe (Astro)
 
-```sh
-npm create astro@latest -- --template minimal
+A minimalist, modern Tic Tac Toe game built with Astro. It follows the "Ocean Professional" theme: blue primary accents, amber highlights, subtle shadows, rounded corners, smooth transitions, and gentle gradients.
+
+## Features
+- Local, two-player turn-based Tic Tac Toe
+- Clean, responsive layout with centered board and control panel
+- Turn indicator, scoreboard (wins for X/O and draws), and win highlighting
+- New Game, Reset Board, and Clear Scores controls
+- Persistent scoreboard via localStorage
+- Light/Dark theme toggle with Ocean palette
+
+## Getting Started
+
+Install dependencies:
+```bash
+npm install
 ```
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
-
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+Start the dev server:
+```bash
+npm run dev
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Build for production:
+```bash
+npm run build
+```
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+Preview the production build:
+```bash
+npm run preview
+```
 
-Any static assets, like images, can be placed in the `public/` directory.
+## Project Structure
 
-## 🧞 Commands
+```
+src/
+  components/
+    ThemeToggle.astro
+    TicTacToe.astro
+  layouts/
+    Layout.astro
+  pages/
+    index.astro
+  styles/
+    global.css
+```
 
-All commands are run from the root of the project, from a terminal:
+- Layout.astro wires global theme and base styles.
+- TicTacToe.astro contains all game logic (no backend required).
+- ThemeToggle.astro toggles light/dark modes.
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+## Design Tokens (Ocean Professional)
+- Primary: #2563EB (Blue)
+- Secondary/Success: #F59E0B (Amber)
+- Error: #EF4444
+- Background: #f9fafb (light) / #0f172a (dark)
+- Surface: #ffffff (light) / #0b1220 (dark)
 
-## 👀 Want to learn more?
+These are applied through CSS variables in `src/styles/global.css`.
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+## Accessibility
+- Keyboard and pointer accessible cells
+- aria-live regions for status updates
+- Visible focus states with focus ring
+
+Enjoy the game!

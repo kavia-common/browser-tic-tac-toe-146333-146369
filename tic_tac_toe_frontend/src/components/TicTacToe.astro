@@ -1,0 +1,284 @@
+---
+/**
+ * TicTacToe.astro
+ * Interactive Tic Tac Toe game UI component.
+ * - Local-only game, no backend.
+ * - Ocean Professional theme: blue primary, amber accent, subtle shadows, rounded corners, smooth transitions, gradients.
+ */
+---
+
+<div class="container center" aria-live="polite">
+  <section class="surface" style="padding: 20px; width: min(96vw, 760px);">
+    <header class="app-header">
+      <div class="brand" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L21 7V17L12 22L3 17V7L12 2Z" stroke="currentColor" stroke-width="1.5" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+        </svg>
+      </div>
+      <div class="title-wrap">
+        <h1>Ocean Tic Tac Toe</h1>
+        <p class="subtitle">Clean, modern play with blue and amber accents</p>
+      </div>
+    </header>
+
+    <div class="board" role="grid" aria-label="Tic Tac Toe board">
+      <!-- 9 cells -->
+      {Array.from({ length: 9 }).map((_, idx) => (
+        <button
+          type="button"
+          class="cell"
+          role="gridcell"
+          data-index={idx}
+          aria-label={"Square " + (idx + 1)}
+        >
+          <span class="mark" aria-hidden="true"></span>
+        </button>
+      ))}
+    </div>
+
+    <div class="panel">
+      <div class="status">
+        <div class="score" aria-label="Scoreboard">
+          <span class="dot"></span>
+          <strong>X</strong>
+          <span id="score-x" aria-live="polite">0</span>
+          <span style="opacity:.65">•</span>
+          <span class="dot o"></span>
+          <strong>O</strong>
+          <span id="score-o" aria-live="polite">0</span>
+          <span style="opacity:.65">•</span>
+          <strong>Draws</strong>
+          <span id="score-d" aria-live="polite">0</span>
+        </div>
+        <div class="badge" id="result-badge" hidden>Winner</div>
+        <div class="turn-indicator" aria-live="polite">
+          <span>Turn</span>
+          <span id="turn" class="turn-mark turn-x">X</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-primary" id="btn-new">New Game</button>
+        <button type="button" class="btn btn-ghost" id="btn-reset">Reset Board</button>
+        <button type="button" class="btn btn-warning" id="btn-clear">Clear Scores</button>
+      </div>
+      <p class="footer-note">Pro tip: Click any tile to play. First to 3 in a row wins.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Game state
+  const state = {
+    board: Array(9).fill(null), // 'X' | 'O' | null
+    xIsNext: true,
+    scores: { X: 0, O: 0, D: 0 },
+    gameOver: false,
+    winningLine: [],
+  };
+
+  // Elements
+  const cells = [];
+  let turnEl, scoreXEl, scoreOEl, scoreDEl, resultBadgeEl;
+
+  function $(selector) {
+    return document.querySelector(selector);
+  }
+  function $all(selector) {
+    return Array.from(document.querySelectorAll(selector));
+  }
+
+  function init() {
+    // Attach references
+    turnEl = $('#turn');
+    scoreXEl = $('#score-x');
+    scoreOEl = $('#score-o');
+    scoreDEl = $('#score-d');
+    resultBadgeEl = $('#result-badge');
+
+    // Setup cells
+    $all('.cell').forEach((el) => {
+      const idx = Number(el.getAttribute('data-index'));
+      cells[idx] = el;
+      el.addEventListener('click', () => handleMove(idx));
+      el.addEventListener('keydown', (e) => {
+        // Allow keyboard activation
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleMove(idx);
+        }
+      });
+    });
+
+    // Buttons
+    $('#btn-new').addEventListener('click', newGame);
+    $('#btn-reset').addEventListener('click', resetBoardOnly);
+    $('#btn-clear').addEventListener('click', clearScores);
+
+    // Load persisted scores if available
+    try {
+      const saved = JSON.parse(localStorage.getItem('ttt-scores') || 'null');
+      if (saved && typeof saved === 'object') {
+        state.scores = { ...state.scores, ...saved };
+      }
+    } catch {}
+    updateScoresUI();
+    render();
+  }
+
+  function handleMove(idx) {
+    if (state.gameOver || state.board[idx]) return;
+    state.board[idx] = state.xIsNext ? 'X' : 'O';
+    state.xIsNext = !state.xIsNext;
+    checkGameStatus();
+    render();
+  }
+
+  function winningCombos() {
+    return [
+      [0,1,2],[3,4,5],[6,7,8], // rows
+      [0,3,6],[1,4,7],[2,5,8], // cols
+      [0,4,8],[2,4,6]          // diagonals
+    ];
+  }
+
+  function checkGameStatus() {
+    const b = state.board;
+    for (const [a, c, d] of winningCombos()) {
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+        state.gameOver = true;
+        state.winningLine = [a, c, d];
+        const winner = b[a];
+        state.scores[winner] = (state.scores[winner] || 0) + 1;
+        persistScores();
+        showResult(`${winner} wins`);
+        return;
+      }
+    }
+    if (b.every(Boolean)) {
+      state.gameOver = true;
+      state.winningLine = [];
+      state.scores.D += 1;
+      persistScores();
+      showResult('Draw');
+    }
+  }
+
+  function showResult(text) {
+    if (!resultBadgeEl) return;
+    resultBadgeEl.hidden = false;
+    resultBadgeEl.textContent = text;
+    // Subtle attention animation
+    resultBadgeEl.animate(
+      [
+        { transform: 'translateY(-3px)', opacity: 0 },
+        { transform: 'translateY(0)', opacity: 1 },
+      ],
+      { duration: 220, easing: 'ease-out' }
+    );
+  }
+
+  function clearResult() {
+    if (resultBadgeEl) {
+      resultBadgeEl.hidden = true;
+      resultBadgeEl.textContent = '';
+    }
+  }
+
+  function newGame() {
+    state.board = Array(9).fill(null);
+    state.xIsNext = true;
+    state.gameOver = false;
+    state.winningLine = [];
+    clearResult();
+    render(true);
+  }
+
+  function resetBoardOnly() {
+    // Keep current starting player
+    state.board = Array(9).fill(null);
+    state.gameOver = false;
+    state.winningLine = [];
+    clearResult();
+    render(true);
+  }
+
+  function clearScores() {
+    state.scores = { X: 0, O: 0, D: 0 };
+    persistScores();
+    updateScoresUI();
+  }
+
+  function persistScores() {
+    try {
+      localStorage.setItem('ttt-scores', JSON.stringify(state.scores));
+    } catch {}
+  }
+
+  function updateScoresUI() {
+    if (scoreXEl) scoreXEl.textContent = String(state.scores.X || 0);
+    if (scoreOEl) scoreOEl.textContent = String(state.scores.O || 0);
+    if (scoreDEl) scoreDEl.textContent = String(state.scores.D || 0);
+  }
+
+  function render(jump = false) {
+    updateScoresUI();
+    // Update turn indicator
+    if (turnEl) {
+      const mark = state.xIsNext ? 'X' : 'O';
+      turnEl.textContent = mark;
+      turnEl.classList.toggle('turn-x', state.xIsNext);
+      turnEl.classList.toggle('turn-o', !state.xIsNext);
+    }
+    // Update cells
+    cells.forEach((el, i) => {
+      const markEl = el.querySelector('.mark');
+      const val = state.board[i];
+      const prev = markEl?.textContent || '';
+      markEl.textContent = val ? val : '';
+      markEl.classList.toggle('mark--x', val === 'X');
+      markEl.classList.toggle('mark--o', val === 'O');
+
+      // Disable when occupied or game over
+      if (state.gameOver || val) {
+        el.classList.add('disabled');
+        el.setAttribute('aria-disabled', 'true');
+      } else {
+        el.classList.remove('disabled');
+        el.removeAttribute('aria-disabled');
+      }
+
+      // Add/remove win highlight
+      const inWin = state.winningLine.includes(i);
+      if (inWin) {
+        if (!el.querySelector('.win-highlight')) {
+          const w = document.createElement('span');
+          w.className = 'win-highlight';
+          el.appendChild(w);
+        }
+      } else {
+        const w = el.querySelector('.win-highlight');
+        if (w) w.remove();
+      }
+
+      // Subtle pop when new mark appears
+      if (!jump && !prev && val) {
+        markEl.animate(
+          [
+            { transform: 'scale(0.6)', opacity: 0 },
+            { transform: 'scale(1.08)', opacity: 1 },
+            { transform: 'scale(1)' }
+          ],
+          { duration: 220, easing: 'cubic-bezier(.2,.9,.3,1.2)' }
+        );
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+</script>
