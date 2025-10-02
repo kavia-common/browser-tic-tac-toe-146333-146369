@@ -4,6 +4,7 @@
  * Interactive Tic Tac Toe game UI component.
  * - Local-only game, no backend.
  * - Ocean Professional theme: blue primary, amber accent, subtle shadows, rounded corners, smooth transitions, gradients.
+ * - Icons: Player X -> Knight (♞), Player O -> Queen (♛)
  */
 ---
 
@@ -32,6 +33,7 @@
           data-index={idx}
           aria-label={"Square " + (idx + 1)}
         >
+          <!-- mark text is replaced with icons via JS -->
           <span class="mark" aria-hidden="true"></span>
         </button>
       ))}
@@ -41,20 +43,20 @@
       <div class="status">
         <div class="score" aria-label="Scoreboard">
           <span class="dot"></span>
-          <strong>X</strong>
+          <strong aria-label="Knight player">♞</strong>
           <span id="score-x" aria-live="polite">0</span>
           <span style="opacity:.65">•</span>
           <span class="dot o"></span>
-          <strong>O</strong>
+          <strong aria-label="Queen player">♛</strong>
           <span id="score-o" aria-live="polite">0</span>
           <span style="opacity:.65">•</span>
           <strong>Draws</strong>
           <span id="score-d" aria-live="polite">0</span>
         </div>
         <div class="badge" id="result-badge" hidden>Winner</div>
-        <div class="turn-indicator" aria-live="polite">
+        <div class="turn-indicator" aria-live="polite" aria-atomic="true">
           <span>Turn</span>
-          <span id="turn" class="turn-mark turn-x">X</span>
+          <span id="turn" class="turn-mark turn-x" aria-label="Current player">♞</span>
         </div>
       </div>
 
@@ -69,6 +71,12 @@
 </div>
 
 <script>
+  // Icon mapping (Unicode chess)
+  const ICONS = {
+    X: '♞', // Knight
+    O: '♛', // Queen
+  };
+
   // Game state
   const state = {
     board: Array(9).fill(null), // 'X' | 'O' | null
@@ -152,7 +160,8 @@
         const winner = b[a];
         state.scores[winner] = (state.scores[winner] || 0) + 1;
         persistScores();
-        showResult(`${winner} wins`);
+        // Accessible winner message with icons
+        showResult(`${ICONS[winner]} wins`);
         return;
       }
     }
@@ -199,7 +208,7 @@
     // Keep current starting player
     state.board = Array(9).fill(null);
     state.gameOver = false;
-    state.winningLine = [];
+       state.winningLine = [];
     clearResult();
     render(true);
   }
@@ -226,19 +235,29 @@
     updateScoresUI();
     // Update turn indicator
     if (turnEl) {
-      const mark = state.xIsNext ? 'X' : 'O';
+      const isX = state.xIsNext;
+      const mark = isX ? ICONS.X : ICONS.O;
       turnEl.textContent = mark;
-      turnEl.classList.toggle('turn-x', state.xIsNext);
-      turnEl.classList.toggle('turn-o', !state.xIsNext);
+      turnEl.setAttribute('aria-label', isX ? 'Current player: Knight' : 'Current player: Queen');
+      turnEl.classList.toggle('turn-x', isX);
+      turnEl.classList.toggle('turn-o', !isX);
     }
     // Update cells
     cells.forEach((el, i) => {
       const markEl = el.querySelector('.mark');
       const val = state.board[i];
       const prev = markEl?.textContent || '';
-      markEl.textContent = val ? val : '';
+      const icon = val ? ICONS[val] : '';
+      markEl.textContent = icon;
       markEl.classList.toggle('mark--x', val === 'X');
       markEl.classList.toggle('mark--o', val === 'O');
+
+      // Update aria-label for better SR clarity
+      if (val) {
+        el.setAttribute('aria-label', `Square ${i + 1}, ${val === 'X' ? 'Knight' : 'Queen'}`);
+      } else {
+        el.setAttribute('aria-label', `Square ${i + 1}, empty`);
+      }
 
       // Disable when occupied or game over
       if (state.gameOver || val) {

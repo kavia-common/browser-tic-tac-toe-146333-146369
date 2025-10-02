@@ -179,10 +179,13 @@ body.dark-theme .cell {
 }
 
 .mark {
-  font-size: 2.8rem;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-size: 3rem; /* Slightly larger for chess icons */
+  font-weight: 600; /* Unicode icons render crisply at medium weight */
+  letter-spacing: 0.5px;
+  line-height: 1;
   transition: transform var(--transition-normal), color var(--transition-normal), text-shadow var(--transition-normal);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .mark--x {
